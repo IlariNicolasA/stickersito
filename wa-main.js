@@ -5,7 +5,7 @@
 (() => {
   // Versionado: si la extensión se actualiza con WhatsApp Web abierto, la copia nueva
   // reemplaza a la anterior (y usa otra clave de mensajes) para no enviar dos veces.
-  const VERSION = 2;
+  const VERSION = 3;
   const KEY = 'stickersitoWA2';
   const prev = window.__stickersitoWAState;
   if (prev?.version >= VERSION) return;
@@ -139,7 +139,11 @@
       const chat = activeChat();
       if (!chat) throw new Error('Abrí en WhatsApp Web el chat al que querés mandarlo');
       // Solo enviamos al chat que se mostraba en el botón: si cambiaste de chat, se frena.
-      if (!req.info?.chatId || chatId(chat) !== req.info.chatId) {
+      // Si el ID no llegó (p. ej. quedó una parte vieja de la extensión cargada), se compara el nombre.
+      const { chatId: wantId, chatName: wantName } = req.info || {};
+      if (!wantId && !wantName) throw new Error('No se pudo identificar el chat. Recargá la extensión y WhatsApp Web.');
+      const same = wantId && chatId(chat) ? chatId(chat) === wantId : chatName(chat) === wantName;
+      if (!same) {
         throw new Error(`Cambiaste de chat en WhatsApp Web (ahora: ${chatName(chat)}). Revisá y tocá Enviar de nuevo.`);
       }
       const seconds = Number(req.info.seconds);

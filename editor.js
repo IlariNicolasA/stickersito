@@ -1167,7 +1167,9 @@ async function refreshWhatsApp() {
   if (sending || $('#resultModal').classList.contains('hidden')) return;
   const btn = $('#sendWA');
   if (!IN_EXT) { btn.disabled = true; $('#sendWALabel').textContent = 'Enviar a WhatsApp'; return; }
-  waState = await chrome.runtime.sendMessage({ type: 'waStatus' }).catch(() => null);
+  const st = await chrome.runtime.sendMessage({ type: 'waStatus' }).catch(() => null);
+  if (sending) return; // se tocó Enviar mientras se consultaba
+  waState = st;
   if (!waState?.open) {
     btn.disabled = false;
     $('#sendWALabel').textContent = 'Abrir WhatsApp Web';
@@ -1194,6 +1196,7 @@ function bytesToB64(bytes) {
 $('#sendWA').addEventListener('click', async () => {
   if (!result || sending) return;
   sending = true;
+  const target = waState; // el chat que mostraba el botón al tocarlo
   const btn = $('#sendWA');
   btn.disabled = true;
   $('#sendWALabel').textContent = 'Enviando…';
@@ -1203,8 +1206,8 @@ $('#sendWA').addEventListener('click', async () => {
       type: 'waSend',
       webpB64: bytesToB64(new Uint8Array(await result.webp.arrayBuffer())),
       oggB64: bytesToB64(new Uint8Array(await result.ogg.arrayBuffer())),
-      info: { ...result.info, chatId: waState?.chatId },
-      tabId: waState?.tabId,
+      info: { ...result.info, chatId: target?.chatId, chatName: target?.chat },
+      tabId: target?.tabId,
     });
     if (!r?.ok) throw new Error(r?.error || 'No se pudo enviar');
     setWaHint(`¡Enviado a ${r.chat}! Se escucha tocando el 🔊 del sticker.`, 'ok');
